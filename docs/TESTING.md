@@ -10,5 +10,7 @@
 
 `TEST_DATABASE_URL` apaga o conteúdo do banco indicado.
 
+A cada envio, o GitHub Actions roda todos os itens da tabela.
+
 ## Ainda não existe
-Teste de carga, teste de invasão, teste em Safari e Firefox, teste com leitor de tela, medição do erro do relato com frases reais autorizadas. A CI está escrita, mas nunca rodou, porque o repositório ainda não está no GitHub.
+Teste de carga, teste de invasão, teste em Safari e Firefox, teste com leitor de tela, medição do erro do relato com frases reais autorizadas.

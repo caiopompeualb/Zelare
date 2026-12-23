@@ -13,6 +13,8 @@ pnpm install
 pnpm dev        # http://localhost:3000
 ```
 
+No Windows, sem instalar o pnpm: instale o [Node.js](https://nodejs.org), abra a pasta do projeto, digite `cmd` na barra de endereço do Explorador e rode `npx -y pnpm@10.18.0 install` e depois `npx -y pnpm@10.18.0 dev`.
+
 Na primeira vez, o Zelare cria um PostgreSQL embutido em `.data/` com pessoas fictícias. As contas aparecem na tela de entrada. Para recomeçar do zero, pare o servidor e apague `.data/`.
 
 ## Usar um PostgreSQL próprio
