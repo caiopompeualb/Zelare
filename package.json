@@ -1,7 +1,27 @@
-{ "name": "zelare", "private": true, "type": "module", "packageManager": "pnpm@10.18.0",
-  "engines": { "node": ">=22" },
+{
+  "name": "zelare",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "dev": "pnpm --filter @zelare/web dev", "build": "pnpm --filter @zelare/web build", "start": "pnpm --filter @zelare/web start",
-    "db:migrate": "pnpm --filter @zelare/db migrate", "db:seed": "pnpm --filter @zelare/db seed",
-    "test": "vitest run", "typecheck": "pnpm -r typecheck", "e2e": "node e2e/run.mjs" },
-  "devDependencies": { "typescript": "5.9.3", "vitest": "5.1.2", "@types/node": "^22", "playwright-core": "1.66.1", "tsx": "^4" } }
+    "dev": "pnpm --filter @zelare/web dev",
+    "build": "pnpm --filter @zelare/web build",
+    "start": "pnpm --filter @zelare/web start",
+    "db:migrate": "pnpm --filter @zelare/db migrate",
+    "db:seed": "pnpm --filter @zelare/db seed",
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck",
+    "e2e": "node --experimental-strip-types --no-warnings e2e/run.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "axe-core": "^4.14.1",
+    "playwright-core": "1.66.1",
+    "tsx": "^4",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

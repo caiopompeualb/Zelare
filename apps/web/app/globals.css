@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-verde: #143f36; --color-esmeralda: #39866d; --color-esmeralda-t: #2a6b56; --color-suave: #b7d9c7; --color-bruma: #e6f1ea;
+  --color-marfim: #f3efe5; --color-grafite: #25332f; --color-pedra: #55645e; --color-linha: #d9d5c8; --color-alerta: #8a4b12; --color-alerta-f: #fbeedd; --color-erro: #9b2c22; --color-erro-f: #fbe9e6;
+}
+@layer base {
+  html { background: var(--color-marfim); color: var(--color-grafite); font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }
+  body { min-height: 100dvh; font-size: 1rem; line-height: 1.5; }
+  h1, h2, h3 { color: var(--color-verde); font-weight: 650; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  button, summary, label:has(input[type='radio']), label:has(input[type='checkbox']), select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-esmeralda); outline-offset: 2px; border-radius: 6px; }
+  summary { list-style: none; } summary::-webkit-details-marker { display: none; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+}
+@layer components {
+  .h1 { font-size: clamp(1.6rem, 4vw, 2.1rem); } .h2 { font-size: 1.25rem; } .h3 { font-size: 1.05rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .6rem 1.35rem; border-radius: 999px; background: var(--color-verde); color: #fff; font-weight: 600; text-decoration: none; transition: background .15s; }
+  .btn:hover { background: #0d2d26; } .btn:disabled { opacity: .55; }
+  .btn-2 { background: var(--color-bruma); color: var(--color-verde); } .btn-2:hover { background: var(--color-suave); }
+  .btn-s { min-height: 2.75rem; padding: .4rem 1rem; font-size: .95rem; }
+  .card { background: #fff; border-radius: 1.25rem; padding: 1.25rem; } @media (min-width: 640px) { .card { padding: 1.5rem; } }
+  .field { display: grid; gap: .35rem; font-weight: 600; font-size: .95rem; }
+  .field > input, .field > select, .field > textarea { font-weight: 400; font-size: 1rem; min-height: 3rem; width: 100%; padding: .6rem .85rem; border: 1px solid #8b968f; border-radius: .75rem; background: #fff; color: var(--color-grafite); }
+  .field > textarea { min-height: 6rem; } .hint { font-weight: 400; font-size: .9rem; color: var(--color-pedra); }
+  .check { display: flex; gap: .7rem; align-items: flex-start; padding: .55rem 0; min-height: 2.75rem; } .check input { width: 1.35rem; height: 1.35rem; margin-top: .1rem; flex: none; accent-color: var(--color-verde); }
+  .chip { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: .4rem 1rem; border-radius: 999px; background: var(--color-marfim); font-weight: 550; text-decoration: none; }
+  .chip:has(:checked), .chip[aria-current] { background: var(--color-verde); color: #fff; } .chip input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .chip:has(:focus-visible) { outline: 3px solid var(--color-esmeralda); outline-offset: 2px; }
+  .link { color: var(--color-esmeralda-t); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .tag { display: inline-block; padding: .1rem .6rem; border-radius: .5rem; font-size: .85rem; font-weight: 600; background: var(--color-bruma); color: var(--color-verde); } .tag-a { background: var(--color-alerta-f); color: var(--color-alerta); }
+  .msg { border-radius: .75rem; padding: .7rem 1rem; background: var(--color-bruma); color: var(--color-verde); font-weight: 550; } .msg-e { background: var(--color-erro-f); color: var(--color-erro); }
+  .msg-a { background: var(--color-alerta-f); color: var(--color-alerta); }
+  main > *, section, .card { min-width: 0; }
+  .muted { color: var(--color-pedra); }
+  .rows > * + * { border-top: 1px solid var(--color-linha); }
+  .tbl { width: 100%; border-collapse: collapse; } .tbl th { text-align: left; font-size: .9rem; color: var(--color-pedra); font-weight: 600; } .tbl th, .tbl td { padding: .65rem .75rem .65rem 0; border-bottom: 1px solid var(--color-linha); vertical-align: top; }
+}
+@media print { .no-print { display: none !important; } html { background: #fff; } .card { padding: 0; margin-bottom: 1.5rem; } }

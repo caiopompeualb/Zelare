@@ -1,0 +1,21 @@
+import Link from 'next/link';
+import { kindOf, KINDS, localDate, VITALS } from '@zelare/domain';
+import { daysAgo, records, text } from '@/lib/care';
+import { age, dateBr, dt } from '@/lib/format';
+import { openChart } from '@/lib/server';
+import { Empty, Section } from '@/ui/bits';
+import { Print } from '@/ui/print';
+export const metadata = { title: 'Relatório' };
+const DAYS = [7, 15, 30, 60, 90];
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dias?: string }> }) {
+  const { id } = await params, d = Number((await searchParams).dias), dias = DAYS.includes(d) ? d : 30, med = 'med.read' as const;
+  const { p, data } = await openChart(id, 'record.read', 'relatorio', async (q, p, me) => ({ me, recs: await records(q, p.id, daysAgo(dias), new Date(Date.now() + 6e5)), c: p.perms.has('patient.read') ? (await q('select * from patient_clinical where patient_id=$1', [p.id]))[0] : null, rx: p.perms.has(med) ? await q('select r.name,r.dose,r.route,r.times,r.prescriber,(select count(*)::int from executions e where e.rx_id=r.id and e.voided_at is null and e.status=\'feito\' and e.done_at>=$2) given,(select count(*)::int from executions e where e.rx_id=r.id and e.voided_at is null and e.status=\'nao_feito\' and e.done_at>=$2) missed from prescriptions r where patient_id=$1 and end_reason is null and (ends_on is null or ends_on>=$3) order by name', [p.id, daysAgo(dias), localDate(p.tz)]) : [] }));
+  const cnt = Object.keys(KINDS).map((k) => { const r = data.recs.filter((x) => x.kind === k); return { k, n: r.length, days: new Set(r.map((x) => localDate(p.tz, x.occurred_at))).size }; }), inc = data.recs.filter((r) => r.kind === 'intercorrencia'), f = (n: number) => String(n).replace('.', ',');
+  const vit = VITALS.map((v) => { const x = data.recs.filter((r) => r.kind === 'sinais' && v.key in r.data).map((r) => Number(r.data[v.key])); return { v, x }; }).filter((o) => o.x.length);
+  return <><div className="no-print flex flex-wrap items-center gap-2">{DAYS.map((x) => <Link key={x} prefetch={false} className="chip !bg-white aria-[current]:!bg-verde" aria-current={x === dias || undefined} href={`?dias=${x}`}>{x} dias</Link>)}<Print /></div>
+    <Section title={`Relatório de ${dias} dias`}><p>{p.name}, {age(p.birth) ?? '?'} anos, nascimento {dateBr(p.birth)}. {p.org}.<br /><span className="muted">Gerado por {data.me.name} em {dt(new Date(), p.tz)}. Reúne registros da equipe, sem interpretação clínica.</span></p>{data.c && <p className="mt-3"><b>Alergias:</b> {data.c.allergies || 'não informadas'}<br /><b>Condições:</b> {data.c.conditions || 'não informadas'}</p>}</Section>
+    <Section title="Intercorrências">{inc.length ? <ul className="rows">{inc.map((r) => <li key={r.id} className="py-2">{dt(r.occurred_at, p.tz)}. {text(r)}</li>)}</ul> : <Empty>Nenhuma registrada no período.</Empty>}</Section>
+    <Section title="Sinais e medidas">{vit.length ? <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Medida</th><th>Medições</th><th>Mais recente</th><th>Menor</th><th>Maior</th></tr></thead><tbody>{vit.map(({ v, x }) => <tr key={v.key}><td>{v.label}</td><td>{x.length}</td><td className="font-semibold">{f(x[0]!)} {v.unit}</td><td>{f(Math.min(...x))}</td><td>{f(Math.max(...x))}</td></tr>)}</tbody></table></div> : <Empty>Nenhuma medição no período.</Empty>}</Section>
+    {p.perms.has(med) && <Section title="Medicamentos em uso">{data.rx.length ? <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Medicamento</th><th>Uso</th><th>Registros de dado</th><th>Registros de não dado</th></tr></thead><tbody>{data.rx.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.dose}, {r.route.toLowerCase()}, {r.times.join(', ') || 'se necessário'}</td><td>{r.given}</td><td>{r.missed}</td></tr>)}</tbody></table></div> : <Empty>Nenhum cadastrado.</Empty>}</Section>}
+    <Section title="O que foi anotado e o que falta"><p className="hint">Dias sem anotação são ausência de informação, não normalidade.</p><div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Tipo</th><th>Registros</th><th>Dias com anotação</th></tr></thead><tbody>{cnt.map((c) => <tr key={c.k}><td>{kindOf(c.k).label}</td><td>{c.n || 'Nenhum'}</td><td>{c.days} de {dias}</td></tr>)}</tbody></table></div></Section></>;
+}

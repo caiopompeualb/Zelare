@@ -1,0 +1,28 @@
+import Link from 'next/link';
+import { KINDS } from '@zelare/domain';
+import { addTask, endTask, execute, voidExec } from '@/lib/actions';
+import { day, daysAgo, records, text, type Due, type Task } from '@/lib/care';
+import { dayLong, hm } from '@/lib/format';
+import { openChart } from '@/lib/server';
+import { localDate, kindOf } from '@zelare/domain';
+import { Empty, Open, Section } from '@/ui/bits';
+import { Form } from '@/ui/form';
+export const metadata = { title: 'Hoje' };
+const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { p, data } = await openChart(id, 'record.read', 'hoje', async (q, p, me) => ({ me, due: await day(q, p), recs: await records(q, p.id, daysAgo(1), new Date(Date.now() + 6e5)), tasks: await q<Task>('select * from care_tasks where patient_id=$1 and end_reason is null order by times[1]', [p.id]) }));
+  const today = localDate(p.tz), late = data.due.filter((d) => d.late && !d.exec), next = data.due.filter((d) => !d.late && !d.exec), done = data.due.filter((d) => d.exec);
+  const row = (d: Due) => <li key={d.key} className="grid gap-3 py-4 sm:grid-cols-[4.5rem_1fr_auto] sm:items-start"><b className="text-lg tabular-nums text-verde">{d.time}</b><div><b>{d.title}</b>{d.type === 'remedio' && <span className="tag ml-2">Medicamento</span>}{d.detail && <span className="muted block">{d.detail}</span>}{d.nursing && !d.allowed && <span className="muted block text-sm">Só a enfermagem registra.</span>}
+    {d.exec && <span className="block text-[.95rem]">{d.exec.status === 'feito' ? 'Feito' : `Não feito: ${d.exec.reason}`}, {d.exec.author} às {hm(d.exec.done_at, p.tz)}</span>}
+    {d.exec && (d.exec.author_id === data.me.id || p.perms.has('plan.write')) && <Open label="Anular registro" className="mt-2"><Form action={voidExec} label="Anular" btn="btn btn-s" hidden={{ p: id, id: d.exec.id }}><label className="field">Motivo<input name="motivo" required minLength={3} /></label></Form></Open>}
+    {!d.exec && d.allowed && <Open label="Registrar" className="mt-2"><p className="mb-3"><b>{p.name}</b><br />{d.title}{d.detail && `, ${d.detail}`}, {d.time}</p>{d.kind && <Link className="btn mb-5" prefetch={false} href={`/app/p/${id}/caderno?tipo=${d.kind}&tarefa=${d.id}&hora=${d.time}`}>Anotar e concluir</Link>}<div className="grid gap-5 sm:grid-cols-2"><Form btn={d.kind ? 'btn btn-2' : 'btn'} action={execute} label={d.type === 'remedio' ? 'Confirmo que foi dado' : d.kind ? 'Feito, sem detalhes' : 'Foi feito'} hidden={{ p: id, id: d.id, type: d.type, time: d.time, date: today, status: 'feito' }}></Form><Form action={execute} label="Não foi feito" btn="btn btn-2" hidden={{ p: id, id: d.id, type: d.type, time: d.time, date: today, status: 'nao_feito' }}><label className="field">Motivo<input name="motivo" required minLength={3} placeholder="Recusou, estava dormindo…" /></label></Form></div></Open>}</div></li>;
+  return <><p className="muted -mb-2 first-letter:uppercase">{dayLong(new Date(), p.tz)}</p>
+    {late.length > 0 && <Section title="Já passou do horário e está sem registro"><p className="hint">Sem registro não quer dizer que não foi feito. Confira com a equipe.</p><ul className="rows">{late.map(row)}</ul></Section>}
+    <Section title="Próximos" side={p.perms.has('record.write') && <Link prefetch={false} className="btn btn-s" href={`/app/p/${id}/caderno`}>Anotar no caderno</Link>}>{next.length ? <ul className="rows">{next.map(row)}</ul> : <Empty>{data.due.length ? 'Nada mais previsto para hoje.' : 'A rotina ainda está vazia. Adicione atividades abaixo ou medicamentos na aba própria.'}</Empty>}</Section>
+    {done.length > 0 && <Section title="Registrado hoje"><ul className="rows">{done.map(row)}</ul></Section>}
+    <Section title="Últimas 24 horas no caderno">{data.recs.length ? <ul className="rows">{data.recs.slice(0, 8).map((r) => <li key={r.id} className="py-3"><b className="tabular-nums">{hm(r.occurred_at, p.tz)}</b> {kindOf(r.kind).label}. {text(r)} <span className="muted">({r.author})</span></li>)}</ul> : <Empty>Nenhum registro nas últimas 24 horas.</Empty>}</Section>
+    {p.perms.has('plan.write') && <Section title="Rotina planejada"><ul className="rows">{data.tasks.map((t) => <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span><b>{t.title}</b><span className="muted block">{t.times.join(', ')}. {t.weekdays?.length ? t.weekdays.map((d) => WD[d]).join(', ') : 'Todos os dias'}{t.nursing_only && '. Só enfermagem'}</span></span><Form action={endTask} label="Encerrar" btn="btn btn-2 btn-s" hidden={{ p: id, id: t.id }} /></li>)}</ul>
+      <Open label="Adicionar atividade" className="mt-3"><Form action={addTask} label="Adicionar" hidden={{ p: id }}><label className="field">Atividade<input name="titulo" required maxLength={120} /></label><label className="field">Tipo de registro ligado (opcional)<select name="kind"><option value="">Nenhum</option>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label><label className="field">Horários<input name="horarios" placeholder="8h, 14h, 20h" required /></label><fieldset><legend className="mb-2 font-semibold">Dias (vazio = todos)</legend><div className="flex flex-wrap gap-2">{WD.map((d, i) => <label key={d} className="chip"><input type="checkbox" name="dias" value={i} />{d}</label>)}</div></fieldset><label className="field">Orientações<textarea name="instrucoes" /></label>{p.kind !== 'domicilio' && <label className="check"><input type="checkbox" name="enfermagem" /><span>Atividade privativa da enfermagem. Cuidadores não registram.</span></label>}</Form></Open></Section>}
+  </>;
+}

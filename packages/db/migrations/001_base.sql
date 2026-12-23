@@ -48,7 +48,7 @@ create table invites (
 
 create table care_tasks (
   id uuid primary key default gen_random_uuid(), patient_id uuid not null references patients, title text not null check (length(title) between 2 and 120), kind text, times text[] not null check (cardinality(times) > 0),
-  weekdays int[], instructions text, nursing_only boolean not null default false, starts_on date not null default current_date, ends_on date, created_by uuid not null references users, created_at timestamptz not null default now(), unique (id, patient_id));
+  weekdays int[], instructions text, nursing_only boolean not null default false, starts_on date not null default current_date, ends_on date, end_reason text, created_by uuid not null references users, created_at timestamptz not null default now(), unique (id, patient_id));
 create table prescriptions (
   id uuid primary key default gen_random_uuid(), patient_id uuid not null references patients, name text not null check (length(name) between 2 and 120), dose text not null, route text not null, times text[] not null default '{}',
   instructions text, prescriber text not null, starts_on date not null default current_date, ends_on date, end_reason text, caregiver_ok boolean not null default false, delegated_by uuid references users,
@@ -115,6 +115,9 @@ create function app.log(p_action text, p_entity text, p_id text, p_patient uuid 
   insert into audit_log(user_id, org_id, patient_id, action, entity, entity_id)
   values (app.uid(), coalesce(p_org, (select org_id from patients where id = p_patient)), p_patient, p_action, p_entity, p_id) $$;
 
+create function app.may_delegate(p uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select app.can(p, 'med.delegate') or (app.can(p, 'med.write') and (select o.kind from orgs o join patients x on x.org_id = o.id where x.id = p) = 'domicilio') $$;
+
 -- ---------- gatilhos ----------
 create function app.audit() returns trigger language plpgsql security definer set search_path = public as $$
 declare j jsonb := to_jsonb(new); pid uuid; begin
@@ -126,8 +129,11 @@ do $$ declare t text; begin
     execute format('create trigger audit after insert or update on %I for each row execute function app.audit()', t); end loop; end $$;
 
 create function app.take_stock() returns trigger language plpgsql security definer set search_path = public as $$ declare r prescriptions; begin
-  if new.rx_id is null or new.status <> 'feito' then new.taken := 0; return new; end if;
+  new.taken := 0;
+  if new.rx_id is null then return new; end if;
   select * into r from prescriptions where id = new.rx_id for update;
+  if r.end_reason is not null then raise exception 'Esta prescrição foi encerrada. Se a dose foi dada, registre uma intercorrência.' using errcode = '23514'; end if;
+  if new.status <> 'feito' then return new; end if;
   new.taken := case when r.stock is null then 0 else least(r.stock, r.per_dose) end;
   if new.taken > 0 then update prescriptions set stock = stock - new.taken where id = r.id; end if;
   return new; end $$;
@@ -253,23 +259,20 @@ grant insert (org_id, patient_id, unit_id, role, relation, email, token_hash, cr
 create policy w on invites for insert to zelare_app with check (created_by = app.uid() and expires_at < now() + interval '8 days' and case
   when patient_id is null then app.org_role(org_id, 'proprietario','admin_institucional') and role not in ('proprietario','responsavel','familiar','paciente')
   else app.can(patient_id, 'access.manage') and org_id = (select p.org_id from patients p where p.id = patient_id) and role in ('cuidador','medico','fisioterapeuta','nutricionista','outro_profissional','familiar','responsavel','paciente')
-    and (role in ('familiar','paciente','responsavel') or (select o.kind from orgs o where o.id = org_id) = 'domicilio') end);
+    and (role in ('familiar','paciente') or (select o.kind from orgs o where o.id = org_id) = 'domicilio') end);
 
 create policy r on care_tasks for select to zelare_app using (app.can(patient_id, 'record.read'));
-grant insert (patient_id, title, kind, times, weekdays, instructions, nursing_only, starts_on, ends_on, created_by), update (ends_on) on care_tasks to zelare_app;
+grant insert (patient_id, title, kind, times, weekdays, instructions, nursing_only, starts_on, ends_on, created_by), update (ends_on, end_reason) on care_tasks to zelare_app;
 create policy w on care_tasks for insert to zelare_app with check (app.can(patient_id, 'plan.write') and created_by = app.uid());
 create policy u on care_tasks for update to zelare_app using (app.can(patient_id, 'plan.write'));
 create policy r on prescriptions for select to zelare_app using (app.can(patient_id, 'med.read'));
 grant insert (patient_id, name, dose, route, times, instructions, prescriber, starts_on, ends_on, caregiver_ok, delegated_by, stock, per_dose, created_by), update (ends_on, end_reason, stock, caregiver_ok, delegated_by) on prescriptions to zelare_app;
-create function app.may_delegate(p uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select app.can(p, 'med.delegate') or (app.can(p, 'med.write') and (select o.kind from orgs o join patients x on x.org_id = o.id where x.id = p) = 'domicilio') $$;
-revoke all on function app.may_delegate from public; grant execute on function app.may_delegate to zelare_app;
 create policy w on prescriptions for insert to zelare_app with check (app.can(patient_id, 'med.write') and created_by = app.uid() and (not caregiver_ok or (app.may_delegate(patient_id) and delegated_by = app.uid())));
-create policy u on prescriptions for update to zelare_app using (app.can(patient_id, 'med.write')) with check (app.can(patient_id, 'med.write'));
+create policy u on prescriptions for update to zelare_app using (app.can(patient_id, 'med.write')) with check (app.can(patient_id, 'med.write') and (not caregiver_ok or app.may_delegate(patient_id)));
 create policy r on executions for select to zelare_app using (case when rx_id is null then app.can(patient_id, 'record.read') else app.can(patient_id, 'med.read') end);
 grant insert (patient_id, task_id, rx_id, due_date, due_time, status, reason, done_at, author_id) on executions to zelare_app;
 create policy w on executions for insert to zelare_app with check (author_id = app.uid() and case
-  when rx_id is not null then app.can(patient_id, 'med.administer') or (app.can(patient_id, 'med.assist') and exists (select 1 from prescriptions r where r.id = rx_id and r.caregiver_ok))
+  when rx_id is not null then app.can(patient_id, 'med.administer') or app.may_delegate(patient_id) or (app.can(patient_id, 'med.assist') and exists (select 1 from prescriptions r where r.id = rx_id and r.caregiver_ok))
   else app.can(patient_id, 'record.write') and (app.can(patient_id, 'med.administer') or not exists (select 1 from care_tasks t where t.id = task_id and t.nursing_only)) end);
 create policy r on care_records for select to zelare_app using (app.can(patient_id, 'record.read') or (shared and app.can(patient_id, 'family.read')));
 grant insert (patient_id, kind, data, note, occurred_at, shared, source, author_id, supersedes, correction_reason, client_id) on care_records to zelare_app;

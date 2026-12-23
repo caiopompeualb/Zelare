@@ -1,0 +1,14 @@
+import { ackPending, addPending, closePending } from '@/lib/actions';
+import { dt } from '@/lib/format';
+import { openChart } from '@/lib/server';
+import { Empty, Open, Section } from '@/ui/bits';
+import { Form } from '@/ui/form';
+export const metadata = { title: 'Pendências' };
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { p, data } = await openChart(id, 'record.read', 'pendencias', (q, p) => q("select x.*, coalesce(a.name,'Equipe') author, b.name acker, c.name closer from pendings x left join users a on a.id=x.created_by left join users b on b.id=x.acked_by left join users c on c.id=x.closed_by where patient_id=$1 order by closed_at desc nulls first, record_id is null, created_at limit 100", [p.id]));
+  const m = p.perms.has('pending.manage'), open = data.filter((x) => !x.closed_at), closed = data.filter((x) => x.closed_at);
+  return <><Section title="Abertas"><p className="hint">O Zelare organiza o trabalho da equipe. Não é monitoramento contínuo nem serviço de emergência. Em emergência, ligue 192.</p>{open.length ? <ul className="rows">{open.map((x) => <li key={x.id} className="grid gap-3 py-4"><div><b className="text-lg text-verde">{x.title}</b>{x.due_at && <span className={`tag ml-2 ${new Date(x.due_at) < new Date() ? 'tag-a' : ''}`}>Prazo {dt(x.due_at, p.tz)}</span>}{x.detail && <span className="block">{x.detail}</span>}<span className="muted block text-[.95rem]">Aberta por {x.author} em {dt(x.created_at, p.tz)}. {x.acked_at ? `${x.acker ?? 'Equipe'} assumiu em ${dt(x.acked_at, p.tz)}.` : 'Ninguém assumiu ainda.'}</span></div>{m && <div className="flex flex-wrap items-start gap-2">{!x.acked_at && <Form action={ackPending} label="Assumir" btn="btn btn-s" hidden={{ p: id, id: x.id }} />}<Open label="Encerrar"><Form action={closePending} label="Encerrar pendência" hidden={{ p: id, id: x.id }}><label className="field">O que foi feito<textarea name="resolucao" required minLength={3} /></label></Form></Open></div>}</li>)}</ul> : <Empty>Nenhuma pendência aberta.</Empty>}
+    {p.perms.has('record.write') && <Open label="Criar pendência" className="mt-3"><Form action={addPending} label="Criar" hidden={{ p: id }}><label className="field">O que precisa ser feito<input name="titulo" required minLength={3} maxLength={160} /></label><label className="field">Detalhes<textarea name="detalhe" /></label><label className="field max-w-xs">Prazo<input type="datetime-local" name="prazo" /></label></Form></Open>}</Section>
+    {closed.length > 0 && <Section title="Encerradas"><ul className="rows">{closed.map((x) => <li key={x.id} className="py-3"><b>{x.title}</b>{x.detail && `. ${x.detail}`}<br />{x.resolution} <span className="muted">({x.closer ?? 'Equipe'}, {dt(x.closed_at, p.tz)})</span></li>)}</ul></Section>}</>;
+}

@@ -1,0 +1,18 @@
+import { notFound } from 'next/navigation';
+import { savePlan, toggleFlag } from '@/lib/actions';
+import { dt, money } from '@/lib/format';
+import { asMe, embedded, needUser } from '@/lib/server';
+import { Empty, Section } from '@/ui/bits';
+import { Form } from '@/ui/form';
+export const metadata = { title: 'Plataforma' };
+export default async function Page() {
+  const u = await needUser(); if (!u.platform_admin) notFound();
+  if (!u.totp_enabled && !embedded) return <Section title="Ative a verificação em duas etapas"><p>O painel da plataforma exige a segunda etapa. <a className="link" href="/app/conta">Ativar na minha conta</a></p></Section>;
+  const d = await asMe(async (q) => ({ s: (await q('select * from app.platform_stats()'))[0]!, orgs: await q('select * from app.platform_orgs()'), plans: await q('select * from plans order by sort'), flags: await q('select * from feature_flags order by enabled desc, key'), leads: await q('select * from leads order by created_at desc limit 50') })), tz = 'America/Sao_Paulo';
+  return <><div><h1 className="h1">Plataforma</h1><p className="muted">Só números agregados. Este painel não tem acesso a nomes nem dados de pacientes.</p></div>
+    <Section title="Agora"><dl className="grid grid-cols-2 gap-5 sm:grid-cols-3">{[['Contas', d.s.orgs], ['Usuários', d.s.users], ['Pacientes ativos', d.s.patients], ['Assinaturas ativas', d.s.active_subs], ['Receita mensal', money(d.s.mrr_cents)], ['Inadimplentes', d.s.overdue]].map(([l, v]) => <div key={l}><dt className="muted">{l}</dt><dd className="text-2xl font-bold text-verde">{v}</dd></div>)}</dl></Section>
+    <Section title="Planos"><ul className="rows">{d.plans.map((p) => <li key={p.code} className="py-4"><Form action={savePlan} label="Salvar" btn="btn btn-2 btn-s" keep hidden={{ code: p.code }}><div className="grid gap-4 sm:grid-cols-3"><label className="field">Nome<input name="nome" defaultValue={p.name} /></label><label className="field">Preço por {p.unit} (R$)<input name="preco" inputMode="decimal" defaultValue={(p.price_cents / 100).toFixed(2).replace('.', ',')} /></label><label className="field">Dias de teste<input name="teste" inputMode="numeric" defaultValue={p.trial_days} /></label></div><label className="check"><input type="checkbox" name="ativo" defaultChecked={p.active} /><span>Disponível no site</span></label></Form></li>)}</ul></Section>
+    <Section title="Funções controladas"><ul className="rows">{d.flags.map((f) => <li key={f.key} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="max-w-xl"><b>{f.description}</b><span className="muted block">{f.blocked_reason ? `Bloqueada. ${f.blocked_reason}.` : f.enabled ? 'Ligada' : 'Desligada'}</span></span>{!f.blocked_reason && <Form action={toggleFlag} label={f.enabled ? 'Desligar' : 'Ligar'} btn="btn btn-2 btn-s" hidden={{ key: f.key }} />}</li>)}</ul></Section>
+    <Section title="Contas"><div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Conta</th><th>Plano</th><th>Situação</th><th>Pacientes</th><th>Criada</th></tr></thead><tbody>{d.orgs.map((o) => <tr key={o.id}><td>{o.name}</td><td>{o.plan}</td><td>{o.status === 'demonstracao' ? `Teste até ${dt(o.trial_ends, tz)}` : o.status}</td><td>{o.active_patients}</td><td>{dt(o.created_at, tz)}</td></tr>)}</tbody></table></div></Section>
+    <Section title="Pedidos de demonstração">{d.leads.length ? <ul className="rows">{d.leads.map((l) => <li key={l.id} className="py-3"><b>{l.name}</b>, {l.email}{l.org && `, ${l.org}`}<br />{l.message} <span className="muted">{dt(l.created_at, tz)}</span></li>)}</ul> : <Empty>Nenhum pedido ainda.</Empty>}</Section></>;
+}

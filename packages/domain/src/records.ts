@@ -69,7 +69,7 @@ export function describe(kind: string, data: Record<string, unknown>): string {
     if (v === undefined || f.key === 'pas' || f.key === 'pad') continue;
     out.push(f.type === 'choice' ? (['sim', 'nao'].includes(String(v)) ? `${f.label}: ${f.options![String(v)]!.toLowerCase()}` : f.options![String(v)] ?? String(v)) : kind === 'sinais' ? `${f.label} ${fmt(Number(v))}${f.unit ? ' ' + f.unit : ''}` : `${fmt(Number(v))} ${f.unit}`);
   }
-  return out.join(', ');
+  return out.map((x, i) => (i && kind !== 'sinais' ? x[0]!.toLowerCase() + x.slice(1) : x)).join(', ');
 }
 export type Limit = { metric: string; min: number | null; max: number | null };
 /** Compara só com limites que um profissional definiu para este paciente. Sem limite, não classifica. */

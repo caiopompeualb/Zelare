@@ -58,6 +58,8 @@ describe('medicamentos', () => {
     await expect(give('cuid', r.id, 'helena', 'nao_feito')).rejects.toMatchObject({ code: '23514' }); await give('cuid', r.id, 'helena', 'nao_feito', 'Recusou'); expect((await rx('Losartana')).stock).toBe(r.stock);
   });
   it('não aceita dose com o paciente trocado', async () => expect(give('tec', (await rx('AAS')).id, 'helena', 'feito', null, '12:00')).rejects.toMatchObject({ code: '23503' }));
+  it('prescrição encerrada não recebe registro', async () => { const r = await rx('Enoxa'); await as('rt', (q) => q("update prescriptions set ends_on=current_date, end_reason='Suspensa' where id=$1", [r.id])); await expect(give('tec', r.id, 'helena', 'feito', null, '20:00')).rejects.toThrow('encerrada'); });
+  it('na instituição ninguém de fora vira responsável', () => denied(as('rt', (q) => q("insert into invites(org_id,patient_id,role,email,token_hash,created_by,expires_at) values ($1,$2,'responsavel','x@y.test','z',$3,now() + interval '1 day')", [id.orgA, id.helena, id.rt]))));
   it('tarefa de enfermagem não é registrada por cuidador', async () => { const t = (await as('rt', (q) => q("select id from care_tasks where title='Curativo'")))[0]!.id, go = (u: string) => as(u, (q) => q("insert into executions(patient_id,task_id,due_date,due_time,status,author_id) values ($1,$2,current_date,'09:30','feito',$3)", [id.osvaldo, t, id[u]])); await denied(go('cuid')); await go('tec'); });
 });
 describe('vínculos', () => {
