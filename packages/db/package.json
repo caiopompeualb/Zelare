@@ -1,0 +1,1 @@
+{ "name": "@zelare/db", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "scripts": { "typecheck": "tsc -p .", "migrate": "tsx src/cli.ts migrate", "seed": "tsx src/cli.ts seed" }, "dependencies": { "@electric-sql/pglite": "0.6.4", "@zelare/domain": "workspace:*", "pg": "8.23.1" }, "devDependencies": { "@types/pg": "^8" } }
