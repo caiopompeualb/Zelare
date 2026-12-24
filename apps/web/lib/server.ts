@@ -53,3 +53,11 @@ export async function openChart<T>(id: string, perm: Permission, area: string, f
   const data = await asMe(async (q, me) => { await q("select app.log('leitura',$1,null,$2)", [area, id]); return fn(q, p, me); });
   return { p, data };
 }
+/** Quem acompanha uma só pessoa, sem vínculo com instituição, entra direto nela. */
+export const onlyPatient = cache(async (): Promise<string | null> => {
+  if ((await needUser()).platform_admin || (await myOrgs()).some((o) => o.kind !== 'domicilio')) return null;
+  const r = await asMe((q) => q<{ id: string }>("select id from patients where status='ativo' limit 2"));
+  if (r.length !== 1) return null;
+  const p = await getPatient(r[0]!.id);
+  return p.perms.has('record.read') || p.perms.has('family.read') ? p.id : null;
+});

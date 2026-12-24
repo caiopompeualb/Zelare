@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { day } from '@/lib/care';
 import { age } from '@/lib/format';
-import { asMe, getPatient, isOrgAdmin, myOrgs, needUser } from '@/lib/server';
+import { asMe, getPatient, isOrgAdmin, myOrgs, needUser, onlyPatient } from '@/lib/server';
 import { Avatar } from '@/ui/bits';
 export const metadata = { title: 'Início' };
 export default async function Page() {
@@ -10,6 +10,8 @@ export default async function Page() {
   const ids = await asMe((q) => q<{ id: string }>("select id from patients where status='ativo' order by name limit 200"));
   if (me.platform_admin && !orgs.length) redirect('/app/admin');
   if (!ids.length && !orgs.length) redirect('/app/novo');
+  const only = await onlyPatient();
+  if (only) redirect(`/app/p/${only}`);
   const list = await Promise.all(ids.map(async ({ id }) => { const p = await getPatient(id); if (!p.perms.has('record.read')) return { p, late: 0, next: null, open: 0 };
     return asMe(async (q) => { const d = await day(q, p), o = (await q('select count(*)::int n from pendings where patient_id=$1 and closed_at is null', [id]))[0]!.n; return { p, late: d.filter((x) => x.late && !x.exec && x.allowed).length, next: d.find((x) => !x.late && !x.exec && x.allowed) ?? null, open: o as number }; }); }));
   list.sort((a, b) => b.late + b.open - a.late - a.open);

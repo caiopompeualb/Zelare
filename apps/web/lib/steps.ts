@@ -9,8 +9,8 @@ export const firstSteps = cache(async (id: string) => {
   const n = p.name.split(' ')[0], b = `/app/p/${id}`;
   return [
     { done: r.perfil as boolean, title: `Conte quem é ${n}`, text: 'Alergias, preferências e um contato de emergência.', cta: 'Completar perfil', href: `${b}/perfil` },
-    { done: r.rotina as boolean, title: 'Monte a rotina', text: 'Atividades do dia e medicamentos da receita.', cta: 'Adicionar atividade', href: `${b}#rotina` },
+    { done: r.rotina as boolean, title: 'Monte a rotina', text: 'Atividades do dia e medicamentos da receita.', cta: 'Adicionar atividade', href: `${b}/rotina` },
     { done: r.pessoas as boolean, title: 'Convide quem cuida junto', text: 'Cada pessoa vê só o que cabe ao papel dela.', cta: 'Convidar', href: `${b}/equipe` },
-    { done: r.registro as boolean, title: 'Faça o primeiro registro', text: 'Toque no que aconteceu ou conte com suas palavras.', cta: 'Registrar', href: `${b}/caderno` },
+    { done: r.registro as boolean, title: 'Faça o primeiro registro', text: 'Toque no que aconteceu ou conte com suas palavras.', cta: 'Registrar', href: `${b}/registrar` },
   ];
 });

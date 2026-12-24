@@ -17,6 +17,9 @@
 | 13 | Visual unificado a partir de uma proposta externa | Marca, menu lateral e entrada guiada mais acolhedores | Regras, permissões e testes continuam os mesmos |
 | 14 | Primeiros passos concluídos pelo que existe no banco | Não pedir que a pessoa marque o que já fez | O passo some quando tudo está pronto |
 | 15 | Porta 3100 no desenvolvimento | Evitar conflito com outros projetos na 3000 | Endereço local mudou |
+| 16 | Quatro áreas no menu em vez de onze itens | Quem cuida precisa saber o que fazer agora e registrar rápido | Páginas menos usadas ficam a dois toques |
+| 17 | Atividade em um toque; remédio com conferência; medida pede o valor | Menos toques onde o risco é baixo | Toque por engano pode ser desfeito e fica no histórico |
+| 18 | Quem acompanha uma só pessoa entra direto nela | Evitar uma lista com um item | Acompanhar outra pessoa fica em Minha conta |
 
 ## Em aberto
 - Profissional que assina a validação clínica.
