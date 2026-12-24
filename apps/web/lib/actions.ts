@@ -47,7 +47,7 @@ export async function createOrg(_: State, f: FormData) { return run(async () => 
   const to = await asMe(async (q) => {
     if (kind !== 'domicilio') return `/app/instituicao/${(await q('select app.create_institution($1,$2) id', [name, kind]))[0]!.id}`;
     const o = (await q('select app.create_home($1) id', [`Casa de ${name}`.slice(0, 120)]))[0]!.id;
-    return `/app/p/${(await q('select app.admit($1,null,$2,$3,null) id', [o, name, nil(s(f, 'nascimento'))]))[0]!.id}/perfil`;
+    return `/app/p/${(await q('select app.admit($1,null,$2,$3,null) id', [o, name, nil(s(f, 'nascimento'))]))[0]!.id}/inicio`;
   }); revalidatePath('/app', 'layout'); redirect(to); }); }
 export async function admit(_: State, f: FormData) { return run(async () => { const name = s(f, 'nome', 120); if (name.length < 2) throw new Bad('Informe o nome do residente.'); await asMe((q) => q('select app.admit($1,$2,$3,$4,$5)', [s(f, 'org'), nil(s(f, 'unidade')), name, nil(s(f, 'nascimento')), nil(s(f, 'quarto', 40))])); return { ok: `${name} foi cadastrado.` }; }); }
 export async function addUnit(_: State, f: FormData) { return run(async () => { const beds = Number(s(f, 'leitos') || 0); if (!s(f, 'nome') || !Number.isInteger(beds) || beds < 0) throw new Bad('Informe o nome e o número de leitos.'); await asMe((q) => q('insert into units(org_id,name,beds) values ($1,$2,$3)', [s(f, 'org'), s(f, 'nome', 80), beds])); return { ok: 'Unidade criada.' }; }); }

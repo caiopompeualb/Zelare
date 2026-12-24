@@ -10,7 +10,7 @@ Precisa de Node 22 ou mais novo e pnpm 10.
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3000
+pnpm dev        # http://localhost:3100
 ```
 
 No Windows, sem instalar o pnpm: instale o [Node.js](https://nodejs.org), abra a pasta do projeto, digite `cmd` na barra de endereço do Explorador e rode `npx -y pnpm@10.18.0 install` e depois `npx -y pnpm@10.18.0 dev`.

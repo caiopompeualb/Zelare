@@ -27,6 +27,7 @@ export async function seed(db: Db) {
     const teresa = await pat(A, u2, 'Teresa Vidal', '1945-01-22', '11', { ...base, dep: 'I', co: 'Diabetes tipo 2.', mo: 'Independente', pr: 'Caminha no jardim às 7h.', em: 'Rui Vidal, filho, (11) 5550-0103' });
     const jose = await pat(B, b1, 'José Amaral', '1940-06-02', '2', { ...base, dep: 'II', co: 'Doença de Parkinson.', mo: 'Com auxílio', pr: '', em: 'Não informado' });
     const lucia = await pat(H, null, 'Lúcia Ribeiro', '1955-03-08', null, { ...base, dep: 'I', co: 'Hipertensão.', mo: 'Independente', pr: 'Novela às 18h.', em: 'Ana Ribeiro, filha, (85) 5550-0104' });
+    await q('update patient_clinical set updated_by=$1 where patient_id = any($2)', [id.rt, [helena, osvaldo, teresa]]); await q('update patient_clinical set updated_by=$1 where patient_id=$2', [id.resp, lucia]);
     await acc(helena, 'cuid', 'cuidador', mc); await acc(osvaldo, 'cuid', 'cuidador', mc); await acc(teresa, 'cuid2', 'cuidador', mc2); await acc(helena, 'cuid2', 'cuidador', mc2);
     for (const p of [helena, osvaldo, teresa]) await acc(p, 'tec', 'tecnico_enfermagem', mt); await acc(helena, 'med', 'medico', mm); await acc(osvaldo, 'med', 'medico', mm);
     await acc(helena, 'fam', 'familiar', null, 'Filha'); await acc(lucia, 'resp', 'responsavel', mr, 'Filha'); await acc(lucia, 'cuid3', 'cuidador');

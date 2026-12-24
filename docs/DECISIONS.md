@@ -14,6 +14,9 @@
 | 10 | TypeScript 5.9 | A versão 7 é nova e tem risco de compatibilidade com o Next.js | Revisar a cada trimestre |
 | 11 | App móvel não criado ainda | Uma casca vazia pareceria pronta | A API vem primeiro |
 | 12 | Sem ajuste de dose em receita existente | Alterar apagaria o que valia antes | Encerra-se uma e cadastra-se outra |
+| 13 | Visual unificado a partir de uma proposta externa | Marca, menu lateral e entrada guiada mais acolhedores | Regras, permissões e testes continuam os mesmos |
+| 14 | Primeiros passos concluídos pelo que existe no banco | Não pedir que a pessoa marque o que já fez | O passo some quando tudo está pronto |
+| 15 | Porta 3100 no desenvolvimento | Evitar conflito com outros projetos na 3000 | Endereço local mudou |
 
 ## Em aberto
 - Profissional que assina a validação clínica.

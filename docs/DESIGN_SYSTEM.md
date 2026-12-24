@@ -13,6 +13,9 @@ Fonte: `apps/web/app/globals.css`.
 
 `#39866D` sobre branco tem contraste de 4,37:1 e não atinge o mínimo de 4,5:1 para texto comum. Por isso criamos uma versão mais escura só para texto.
 
+- Marca: duas folhas e `zelare` em minúsculas.
+- Navegação: menu lateral no computador. No celular, barra inferior com quatro atalhos e "Mais".
+- Área logada em fundo claro `#F7F8F4`, cartões brancos com borda fina. O marfim fica no site e nos apoios.
 - Letra: Figtree, servida pelo próprio Zelare.
 - Alvos de toque com pelo menos 44 px. Botão principal com 48 px.
 - Âmbar indica atenção e vem sempre com texto.
